@@ -61,17 +61,33 @@ def test_included_lines_keep_their_own_file_and_line(deck: Path) -> None:
     assert agenda.depth == 1
 
 
-def test_includes_resolve_relative_to_the_file_holding_them(deck: Path) -> None:
-    """A nested include is relative to the partial, not to the deck."""
-    _write(deck / "partials" / "nested" / "_deep.qmd", "deep\n")
-    _write(deck / "partials" / "_outer.qmd", "{{< include nested/_deep.qmd >}}\n")
+def test_nested_includes_resolve_relative_to_the_root_document(deck: Path) -> None:
+    """Quarto resolves every include against the rendered .qmd's directory.
+
+    A partial including a sibling must write ``partials/_sib.qmd``, not
+    ``_sib.qmd`` — quarto render fails on the latter (seen on genai-in-qual).
+    """
+    _write(deck / "partials" / "_deep.qmd", "deep\n")
+    _write(deck / "partials" / "_outer.qmd", "{{< include partials/_deep.qmd >}}\n")
     source = _write(deck / "index.qmd", "{{< include partials/_outer.qmd >}}\n")
 
     lines, includes = expand_includes(source)
 
     assert [line.text for line in lines] == ["deep"]
     assert lines[0].depth == 2
-    assert len(includes) == 2
+    assert includes[1].resolved == deck / "partials" / "_deep.qmd"
+
+
+def test_a_partial_relative_nested_include_is_missing(deck: Path) -> None:
+    """The path that check used to accept and quarto render rejects."""
+    _write(deck / "partials" / "_deep.qmd", "deep\n")
+    _write(deck / "partials" / "_outer.qmd", "{{< include _deep.qmd >}}\n")
+    source = _write(deck / "index.qmd", "{{< include partials/_outer.qmd >}}\n")
+
+    lines, includes = expand_includes(source)
+
+    assert [line.text for line in lines] == []
+    assert includes[1].resolved == deck / "_deep.qmd"
 
 
 def test_an_include_can_climb_above_the_deck(deck: Path) -> None:
@@ -100,8 +116,8 @@ def test_quoted_include_paths(deck: Path) -> None:
 
 
 def test_a_cycle_raises(deck: Path) -> None:
-    _write(deck / "partials" / "_a.qmd", "{{< include _b.qmd >}}\n")
-    _write(deck / "partials" / "_b.qmd", "{{< include _a.qmd >}}\n")
+    _write(deck / "partials" / "_a.qmd", "{{< include partials/_b.qmd >}}\n")
+    _write(deck / "partials" / "_b.qmd", "{{< include partials/_a.qmd >}}\n")
     source = _write(deck / "index.qmd", "{{< include partials/_a.qmd >}}\n")
     with pytest.raises(CircularIncludeError, match="_a.qmd"):
         expand_includes(source)

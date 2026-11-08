@@ -71,7 +71,22 @@ $brand-secondary:           $brand-color-burnt-orange !default;
 
   iframe {
     aspect-ratio: auto;
-    height: 640px; // polls aren't 16:9; fits inside a 1080p slide under a title
+    height: 700px; // polls aren't 16:9; tallest that fits a 1080p slide with title, question and join row (link + QR)
+  }
+}
+
+/* Join link left, QR code right, under a poll embed */
+.poll-join {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  img {
+    height: 110px;
+    margin: 0;
+    background: #fff;
+    padding: 6px;
+    border-radius: 4px;
   }
 }
 
@@ -546,4 +561,29 @@ $brand-secondary:           $brand-color-burnt-orange !default;
 .reveal .right-column {
   width: 72%;
   float: right;
+}
+
+/* ── Key takeaway slides ─────────────────────────────────────────────────────
+   `## Key Takeaway {#id .takeaway background-color="#861F41"}` + one paragraph.
+   Divider chrome comes from section[data-background-color]; this just makes the
+   heading a small kicker and the paragraph the featured quote. */
+.reveal .slides section.takeaway h2 {
+  font-size: 0.9em;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #861F41;
+  margin-bottom: 0.8em;
+}
+
+.reveal .slides section.takeaway p {
+  max-width: 85%;
+  font-size: 1.7em;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+/* Kicker flips to orange on maroon takeaways so it stays legible. */
+.reveal .slides section.takeaway[data-background-color="#861F41"] h2 {
+  color: #E5751F;
 }

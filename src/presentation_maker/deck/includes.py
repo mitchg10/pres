@@ -34,7 +34,7 @@ def expand_includes(source: Path) -> tuple[tuple[SourceLine, ...], tuple[Include
     """Expand `source` and everything it includes, depth-first, in document order."""
     lines: list[SourceLine] = []
     includes: list[IncludeRef] = []
-    _expand_into(source, lines, includes, stack=(), depth=0)
+    _expand_into(source, lines, includes, root=source.parent, stack=(), depth=0)
     return tuple(lines), tuple(includes)
 
 
@@ -43,6 +43,7 @@ def _expand_into(
     lines: list[SourceLine],
     includes: list[IncludeRef],
     *,
+    root: Path,
     stack: tuple[Path, ...],
     depth: int,
 ) -> None:
@@ -60,11 +61,13 @@ def _expand_into(
             lines.append(SourceLine(text=text, origin=origin, depth=depth))
             continue
 
-        resolved = _resolve_include(target, source)
+        resolved = _resolve_include(target, root)
         includes.append(IncludeRef(raw=target, resolved=resolved, origin=origin))
         if resolved is None or not resolved.is_file():
             continue
-        _expand_into(resolved, lines, includes, stack=(*stack, key), depth=depth + 1)
+        _expand_into(
+            resolved, lines, includes, root=root, stack=(*stack, key), depth=depth + 1
+        )
 
 
 def _read_lines(source: Path) -> list[str]:
@@ -91,11 +94,15 @@ def _include_target(text: str) -> str | None:
     return _unquote(match.group(1))
 
 
-def _resolve_include(target: str, source: Path) -> Path | None:
-    """Includes resolve against the file holding them, not against the deck root."""
+def _resolve_include(target: str, root: Path) -> Path | None:
+    """Every include resolves against the rendered .qmd's directory, as quarto does.
+
+    Even inside a partial: ``partials/_a.qmd`` including a sibling must write
+    ``partials/_b.qmd``. ``quarto render`` fails on a partial-relative path.
+    """
     if not target:
         return None
-    return Path(_normpath(source.parent / target))
+    return Path(_normpath(root / target))
 
 
 def _normpath(path: Path) -> str:
