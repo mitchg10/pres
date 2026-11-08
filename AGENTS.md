@@ -124,7 +124,42 @@ When borrowing markup, remember: classes from the shared `styles/components.scss
 everywhere; classes defined in a deck's own `styles.scss` must be copied along with the
 markup. The full workflow lives in `.agents/skills/reference-decks/SKILL.md`.
 
+## Markdown export
+
+To turn a deck into plain markdown beside its source (`presentations/<slug>/<slug>.md`),
+run `uv run python .agents/skills/qmd-to-markdown/scripts/qmd_to_md.py <slug>`. See
+`.agents/skills/qmd-to-markdown/SKILL.md`.
+
 ---
+
+## Live poll embeds
+
+```markdown
+## Vote now {background-iframe="https://pollev.com/YOUR-ID" background-interactive="true"}
+
+## Vote now
+:::: {.columns}
+::: {.column width="40%"}
+Question text
+:::
+::: {.column width="60%"}
+::: {.poll-embed}
+<iframe src="https://pollev.com/YOUR-ID"></iframe>
+:::
+:::
+::::
+```
+
+Tested providers (2026-11-08): **Mentimeter works inline** with the URL from its Share → Embed
+dialog (`https://www.mentimeter.com/app/presentation/<id>/embed`, not the `menti.com/<code>`
+audience link, which loads but spins). **Poll Everywhere cannot be framed**: share and embed
+URLs send `X-Frame-Options: SAMEORIGIN`, and `pollev.com/<user>` fails its AWS WAF bot check
+inside a frame. Use a join-URL + QR slide for it.
+
+`pres check` flags a non-interactive background and `http://` URLs. Whether a provider
+allows framing is not checkable from source: capture the slide and read
+`capture-report.md` for blocked-frame errors. Embeds are blank offline, in `pres pdf`, and
+in `pres export`; use a join-URL + QR slide as the fallback.
 
 ## Gotchas
 

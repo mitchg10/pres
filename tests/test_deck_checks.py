@@ -185,3 +185,32 @@ def test_every_registered_rule_has_a_unique_name() -> None:
     names = [check.rule for check in REGISTRY]
     assert len(names) == len(set(names))
     assert "internal-error" not in names, "reserved for the runner"
+
+
+# --- embed-background-not-interactive / embed-insecure-url --------------------
+
+
+def test_background_iframe_without_interactive_warns(deck: Path) -> None:
+    found = _check(deck, '## Poll {background-iframe="https://pollev.com/x"}\n')
+    assert _rules(found) == ["embed-background-not-interactive"]
+    assert found[0].severity is Severity.WARNING
+    assert found[0].slide_id == "poll"
+
+
+def test_interactive_background_iframe_is_clean(deck: Path) -> None:
+    body = '## Poll {background-iframe="https://pollev.com/x" background-interactive="true"}\n'
+    assert _check(deck, body) == ()
+
+
+def test_http_embeds_are_errors(deck: Path) -> None:
+    body = (
+        '## A {background-iframe="http://pollev.com/x" background-interactive="true"}\n\n'
+        '## B\n\n<iframe src="http://pollev.com/y"></iframe>\n'
+    )
+    found = _check(deck, body)
+    assert _rules(found) == ["embed-insecure-url"] * 2
+    assert found[1].line == 9
+
+
+def test_https_inline_iframe_is_clean(deck: Path) -> None:
+    assert _check(deck, '## B\n\n<iframe src="https://pollev.com/y"></iframe>\n') == ()

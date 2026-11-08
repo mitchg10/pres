@@ -65,6 +65,16 @@ $brand-secondary:           $brand-color-burnt-orange !default;
   }
 }
 
+/* ── Poll embed (inline live poll; full-slide polls use background-iframe) ── */
+.poll-embed {
+  @extend .miro-embed;
+
+  iframe {
+    aspect-ratio: auto;
+    height: 640px; // polls aren't 16:9; fits inside a 1080p slide under a title
+  }
+}
+
 /* ── Card ────────────────────────────────────────────────────────────────── */
 .card {
   border-left: 4px solid $brand-primary;
