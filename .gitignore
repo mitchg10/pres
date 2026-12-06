@@ -58,6 +58,7 @@ htmlcov/
 *_cache/
 *.html
 !partials/**/*.html
+!gsap-kit/**/*.html
 
 # User-specific presentations
 /presentations/

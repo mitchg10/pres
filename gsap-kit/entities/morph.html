@@ -1,0 +1,15 @@
+<script>
+/* morph: crossfade through child states (before/after, step 1/2/3). Children stack in one cell.
+   data-hold=1.2 (seconds each)  data-loop=true to cycle  data-trigger=fragment to wait for a click */
+gk.register('morph', function (el, o, tl) {
+  var kids = Array.prototype.slice.call(el.children), hold = o.hold || 1.2;
+  if (kids.length < 2) return;
+  gsap.set(kids.slice(1), { opacity: 0, scale: 0.92 });
+  kids.slice(1).forEach(function (k, i) {
+    var t = (i + 1) * hold;
+    tl.to(kids[i], { opacity: 0, scale: 1.08, duration: 0.5, ease: 'power2.in' }, t)
+      .to(k, { opacity: 1, scale: 1, duration: 0.5, ease: 'power2.out' }, t + 0.3);
+  });
+  tl.to({}, { duration: hold }); // hold the last state before a loop restarts
+});
+</script>

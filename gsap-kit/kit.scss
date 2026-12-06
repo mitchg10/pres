@@ -1,0 +1,42 @@
+/*-- scss:rules --*/
+
+// GSAP kit theme hooks. Colors come from _brand.yml (--brand-*) when Quarto emits
+// them, else the hex fallbacks below. Entities only ever reference var(--gk-*).
+:root {
+  --gk-maroon: var(--brand-maroon, #861F41);
+  --gk-orange: var(--brand-burnt-orange, #E5751F);
+  --gk-stone: var(--brand-hokie-stone, #75787B);
+  --gk-purple: var(--brand-purple, #642667);
+  --gk-pink: var(--brand-pink, #CE0058);
+  --gk-yellow: var(--brand-yellow, #F7EA48);
+  --gk-teal: var(--brand-teal, #508590);
+  --gk-turquoise: var(--brand-turquoise, #2CD5C4);
+  --gk-grey: var(--brand-grey, #D7D2CB);
+  --gk-smoke: var(--brand-smoke, #E5E1E6);
+  --gk-ink: var(--brand-black, #0f172a);
+  --gk-white: #FFFFFF;
+  // Kinds of AI system (aikind entity). Okabe-Ito: colorblind-safe, deliberately not VT brand.
+  --gk-ai: #0072B2;
+  --gk-genai: #E69F00;
+  --gk-llm: #CC79A7;
+  --gk-dm: #009E73;
+}
+
+.reveal .gk { position: relative; width: 100%; margin: 0 auto; }
+.reveal .gk svg { width: 100%; height: auto; display: block; overflow: visible; }
+.reveal .gk svg text { font-family: inherit; fill: var(--gk-ink); }
+
+.reveal .gk[data-gk="stagger"] {
+  display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: center; align-items: stretch;
+}
+.reveal .gk[data-gk="stagger"][data-layout="col"] { flex-direction: column; align-items: center; }
+.reveal .gk[data-gk="stagger"] > * { margin: 0; }
+
+.reveal .gk[data-gk="morph"] { display: grid; place-items: center; }
+.reveal .gk[data-gk="morph"] > * { grid-area: 1 / 1; margin: 0; }
+
+.reveal .gk .gk-num { font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.reveal .gk .gk-num-label { margin-top: 0.4em; color: var(--gk-stone); }
+.reveal .gk[data-gk="counter"] { text-align: center; }
+
+.reveal .gk[data-gk="aikind"][data-size="badge"] { display: inline-block; vertical-align: middle; margin: 0 0.5rem; }

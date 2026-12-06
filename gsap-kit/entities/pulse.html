@@ -1,0 +1,21 @@
+<script>
+/* pulse: ripples radiating from a core dot (attention, "signal", "listening").
+   data-rings=3  data-color=maroon  data-size=420 (px)  data-label (text in the core) */
+gk.register('pulse', function (el, o, tl) {
+  var H = 400, svg = gk.stage(el, H, H), c = H / 2, rings = o.rings || 3, col = gk.color(o.color);
+  el.style.maxWidth = (o.size || 420) + 'px';
+  svg.style.overflow = 'hidden';
+  for (var i = 0; i < rings; i++) {
+    var r = gk.s('circle', { cx: c, cy: c, r: c * 0.3, fill: 'none', stroke: col, 'stroke-width': 6 }, svg);
+    gsap.set(r, { transformBox: 'fill-box', transformOrigin: '50% 50%' });
+    tl.fromTo(r, { scale: 1, opacity: 0.9 }, { scale: 3, opacity: 0, duration: 2.4, repeat: -1, ease: 'power1.out' }, i * (2.4 / rings));
+  }
+  var core = gk.s('circle', { cx: c, cy: c, r: c * 0.3, fill: col }, svg);
+  gsap.set(core, { transformBox: 'fill-box', transformOrigin: '50% 50%' });
+  tl.from(core, { scale: 0, duration: 0.5, ease: 'back.out(2)' }, 0);
+  if (o.label) {
+    var t = gk.s('text', { x: c, y: c + 12, 'text-anchor': 'middle', 'font-size': 36, 'font-weight': 700 }, svg);
+    t.style.fill = '#fff'; t.textContent = o.label;
+  }
+});
+</script>

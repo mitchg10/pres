@@ -1,0 +1,102 @@
+<script>
+/* dotshapes: file icons and dot-built shapes; one pool of dots moves between layouts.
+   Use for "documents decomposed into dots, dots pooled, new (hypothetical) documents generated".
+   data-states="file file file;doc doc doc;cluster#90;doc?^orange doc?^orange doc?^orange"
+     states separated by ;   groups in a state separated by spaces (auto-spaced left to right,
+     or pin with @x/y as 0-100 percent of the stage)
+     shape: file (solid icon, no dots) | doc (dots in a document silhouette) | cluster | grid | ring | line | scatter
+     per group: shape[?][@x/y][*size][#dots][^color]
+       ? ghost (translucent: hypothetical)   *1.5 scale   #60 dot count (default data-n)   ^teal brand color
+   If a state has fewer dots than the pool, an evenly spread subset stays (sampling); if more, new dots
+   spawn from the previous icons/dots.
+   data-n=40  data-r=8 (dot radius)  data-color=maroon  data-h=600  data-hold=1.2  data-dur=1.2  data-seed=1 */
+gk.register('dotshapes', function (el, o, tl) {
+  var W = 1200, H = o.h || 600, hold = o.hold || 1.2, dur = o.dur || 1.2, R = o.r || 8, N = o.n || 40;
+  var seed = (o.seed || 1) >>> 0;
+  function rnd() { seed = (seed + 0x6D2B79F5) >>> 0; var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+  function pick(n, a) { var out = []; for (var j = 0; j < n; j++) out.push(a[Math.floor(j * a.length / n)]); return out; }
+
+  var SHAPES = {
+    cluster: function (n, cx, cy, z) { var p = []; for (var i = 0; i < n; i++) { var r = 15 * z * Math.sqrt(i + 0.5), a = i * 2.39996; p.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return p; },
+    grid: function (n, cx, cy, z) { var c = Math.ceil(Math.sqrt(n)), r = Math.ceil(n / c), s = 24 * z, p = [];
+      for (var i = 0; i < n; i++) p.push([cx + (i % c - (c - 1) / 2) * s, cy + (Math.floor(i / c) - (r - 1) / 2) * s]); return p; },
+    ring: function (n, cx, cy, z) { var rad = Math.max(40, n * 22 * z / 6.283), p = []; for (var i = 0; i < n; i++) { var a = i / n * 6.283 - 1.5708; p.push([cx + rad * Math.cos(a), cy + rad * Math.sin(a)]); } return p; },
+    line: function (n, cx, cy, z) { var p = []; for (var i = 0; i < n; i++) p.push([cx + (i - (n - 1) / 2) * 22 * z, cy]); return p; },
+    scatter: function (n, cx, cy, z) { var p = []; for (var i = 0; i < n; i++) p.push([cx + (rnd() - 0.5) * 300 * z, cy + (rnd() - 0.5) * 200 * z]); return p; },
+    doc: function (n, cx, cy, z) {
+      var w = 160 * z, h = 210 * z, cut = 45 * z, m = 12 * z, pts = [];
+      for (var s = 44 * z; s >= 6; s -= 1) {
+        pts = [];
+        for (var y = m; y <= h - m; y += s) for (var x = m; x <= w - m; x += s)
+          if (!(y < cut && x > w - cut + y - m)) pts.push([cx - w / 2 + x, cy - h / 2 + y]);
+        if (pts.length >= n) break;
+      }
+      return pick(Math.min(n, pts.length), pts);
+    }
+  };
+
+  var states = String(o.states || 'doc;cluster').split(';').map(function (str) {
+    var toks = str.trim().split(/\s+/), st = { pts: [], icons: [] };
+    toks.forEach(function (tok, i) {
+      var m = tok.match(/^(\w+)(\?)?(?:@(-?[\d.]+)\/(-?[\d.]+))?(?:\*([\d.]+))?(?:#(\d+))?(?:\^(\w+))?$/);
+      if (!m || (m[1] !== 'file' && !SHAPES[m[1]])) { console.error('gk dotshapes: bad group "' + tok + '"'); return; }
+      var x = (m[3] !== undefined ? +m[3] : (i + 1) / (toks.length + 1) * 100) / 100 * W, y = (m[4] !== undefined ? +m[4] : 50) / 100 * H;
+      var z = m[5] ? +m[5] : 1, color = gk.color(m[7] || o.color), ghost = !!m[2];
+      if (m[1] === 'file') st.icons.push({ x: x, y: y, z: z, color: color, ghost: ghost });
+      else SHAPES[m[1]](m[6] ? +m[6] : N, x, y, z).forEach(function (p) { st.pts.push({ x: p[0], y: p[1], color: color, ghost: ghost }); });
+    });
+    return st;
+  });
+
+  var T = Math.max.apply(null, states.map(function (s) { return s.pts.length; })), svg = gk.stage(el, W, H);
+  states.forEach(function (st) {          // assign: pool slot -> point (or null), evenly spread when fewer points
+    st.slot = []; for (var i = 0; i < T; i++) st.slot.push(null);
+    st.pts.forEach(function (p, j) { st.slot[Math.floor(j * T / st.pts.length)] = p; });
+  });
+  states.forEach(function (st) {          // file icons: outer g positions, inner g animates
+    st.iconEls = st.icons.map(function (ic) {
+      var w = 120 * ic.z, h = 160 * ic.z, c = 36 * ic.z, g = gk.s('g', { transform: 'translate(' + ic.x + ',' + ic.y + ')' }, svg), ig = gk.s('g', {}, g);
+      gk.s('path', { d: 'M' + (-w / 2) + ' ' + (-h / 2) + 'H' + (w / 2 - c) + 'L' + (w / 2) + ' ' + (-h / 2 + c) + 'V' + (h / 2) + 'H' + (-w / 2) + 'Z',
+        fill: '#fff', stroke: ic.color, 'stroke-width': 6, 'stroke-linejoin': 'round', 'fill-opacity': ic.ghost ? 0.5 : 1, opacity: ic.ghost ? 0.6 : 1 }, ig);
+      gk.s('path', { d: 'M' + (w / 2 - c) + ' ' + (-h / 2) + 'V' + (-h / 2 + c) + 'H' + (w / 2), fill: 'none', stroke: ic.color, 'stroke-width': 6, 'stroke-linejoin': 'round' }, ig);
+      [0, 1, 2].forEach(function (k) { gk.s('line', { x1: -w / 2 + 18 * ic.z, x2: w / 2 - 18 * ic.z - (k === 2 ? 30 * ic.z : 0), y1: -h / 2 + 62 * ic.z + k * 28 * ic.z,
+        y2: -h / 2 + 62 * ic.z + k * 28 * ic.z, stroke: ic.color, 'stroke-width': 5, 'stroke-linecap': 'round', opacity: 0.7 }, ig); });
+      gsap.set(ig, { transformBox: 'fill-box', transformOrigin: '50% 50%' });
+      return { c: ic, ig: ig };
+    });
+  });
+
+  function fillOf(p) { return p.color; }
+  var first = states[0].slot, dots = first.map(function (p) {
+    return gk.s('circle', { cx: p ? p.x : W / 2, cy: p ? p.y : H / 2, r: p ? R : 0, fill: p ? fillOf(p) : 'none', 'fill-opacity': p && p.ghost ? 0.5 : 1 }, svg);
+  });
+  var live0 = dots.filter(function (_, i) { return first[i]; });
+  if (live0.length) tl.from(live0, { attr: { r: 0 }, duration: 0.5, ease: 'back.out(2)', stagger: { amount: 0.8 } }, 0);
+  states[0].iconEls.forEach(function (e) { tl.from(e.ig, { opacity: 0, scale: 0.8, duration: 0.6, ease: 'back.out(1.7)' }, 0); });
+
+  var t0 = 1.3 + hold;
+  states.slice(1).forEach(function (st, si) {
+    var prev = states[si], spawnIdx = 0;
+    var anchors = prev.iconEls.length ? prev.icons.map(function (ic) { return [ic.x, ic.y]; })
+      : prev.slot.filter(Boolean).map(function (p) { return [p.x, p.y]; });
+    prev.iconEls.forEach(function (e) { tl.to(e.ig, { opacity: 0, scale: 0.8, duration: dur * 0.5, ease: 'power2.in' }, t0); });
+    st.iconEls.forEach(function (e) { tl.fromTo(e.ig, { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: dur * 0.6, ease: 'back.out(1.7)' }, t0 + dur * 0.4); });
+    dots.forEach(function (c, i) {
+      var a = prev.slot[i], b = st.slot[i], at = t0 + (i / (T || 1)) * 0.4;
+      if (a && b) {
+        tl.to(c, { attr: { cx: b.x, cy: b.y }, duration: dur, ease: 'power2.inOut' }, at)
+          .set(c, { attr: { fill: fillOf(b), 'fill-opacity': b.ghost ? 0.5 : 1 } }, at + dur / 2);
+      } else if (a) {
+        tl.to(c, { attr: { r: 0 }, duration: dur * 0.5, ease: 'power2.in' }, at);
+      } else if (b) {
+        var s = anchors.length ? anchors[spawnIdx++ % anchors.length] : [b.x, b.y];
+        tl.set(c, { attr: { cx: s[0], cy: s[1], r: 0, fill: fillOf(b), 'fill-opacity': b.ghost ? 0.5 : 1 } }, t0)
+          .to(c, { attr: { cx: b.x, cy: b.y }, duration: dur, ease: 'power2.inOut' }, at)
+          .to(c, { attr: { r: R }, duration: dur * 0.4, ease: 'back.out(2)' }, at);
+      }
+    });
+    t0 += dur + 0.4 + hold;
+  });
+});
+</script>

@@ -1,0 +1,19 @@
+<script>
+/* bars: bar chart that grows. data-values="40,70,55"  data-labels="A,B,C"  data-color=maroon
+   data-accent="1" (indexes drawn in orange)  data-h=400  data-max (default max value) */
+gk.register('bars', function (el, o, tl) {
+  var vals = gk.nums(o.values, [40, 70, 55, 90]), labels = gk.list(o.labels);
+  var W = 1200, H = o.h || 400, pad = 50, max = o.max || Math.max.apply(null, vals);
+  var slot = W / vals.length, bw = slot * 0.6, svg = gk.stage(el, W, H + (labels.length ? 50 : 0));
+  var accent = gk.list(o.accent).map(Number), rects = [];
+  gk.s('line', { x1: 0, x2: W, y1: H, y2: H, stroke: 'var(--gk-grey)', 'stroke-width': 3 }, svg);
+  vals.forEach(function (v, i) {
+    var h = (v / max) * (H - pad);
+    rects.push(gk.s('rect', { x: i * slot + (slot - bw) / 2, y: H - h, width: bw, height: h, rx: 8,
+      fill: accent.indexOf(i) >= 0 ? 'var(--gk-orange)' : gk.color(o.color) }, svg));
+    if (labels[i]) { var t = gk.s('text', { x: i * slot + slot / 2, y: H + 36, 'text-anchor': 'middle', 'font-size': 28 }, svg); t.textContent = labels[i]; }
+  });
+  gsap.set(rects, { transformBox: 'fill-box', transformOrigin: '50% 100%' });
+  tl.from(rects, { scaleY: 0, duration: 0.9, ease: 'back.out(1.2)', stagger: o.each || 0.15 });
+});
+</script>

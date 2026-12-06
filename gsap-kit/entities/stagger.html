@@ -1,0 +1,12 @@
+<script>
+/* stagger: children animate in one after another (cards, icons, any markup).
+   data-effect=up|down|left|right|scale|fade  data-each=0.15  data-dur=0.6  data-dist=40  data-layout=row|col */
+gk.register('stagger', function (el, o, tl) {
+  var d = o.dist === undefined ? 40 : o.dist, from = { opacity: 0, duration: o.dur || 0.6, ease: 'power3.out', stagger: o.each || 0.15 };
+  var fx = o.effect || 'up';
+  if (fx === 'up') from.y = d; else if (fx === 'down') from.y = -d;
+  else if (fx === 'left') from.x = d; else if (fx === 'right') from.x = -d;
+  else if (fx === 'scale') { from.scale = 0.6; from.ease = 'back.out(1.7)'; }
+  tl.from(el.children, from);
+});
+</script>

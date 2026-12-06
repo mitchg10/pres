@@ -1,0 +1,21 @@
+<script>
+/* draw: SVG strokes draw themselves. Either put an <svg> inside, or give
+   data-d="M0 0 L100 100 | M..." (| separates paths) with data-w / data-h (viewBox, default 1200x400).
+   data-color  data-width=6  data-each=0.3  data-dur=1.2 */
+gk.register('draw', function (el, o, tl) {
+  var svg = el.querySelector('svg');
+  if (!svg) {
+    svg = gk.stage(el, o.w || 1200, o.h || 400);
+    String(o.d || '').split('|').forEach(function (d) {
+      gk.s('path', { d: d.trim(), fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+        stroke: gk.color(o.color), 'stroke-width': o.width || 6 }, svg);
+    });
+  }
+  var paths = svg.querySelectorAll('path, line, polyline, circle, rect');
+  paths.forEach(function (p) {
+    var len = p.getTotalLength ? p.getTotalLength() : 0;
+    if (len) tl.fromTo(p, { strokeDasharray: len, strokeDashoffset: len, opacity: 0 },
+      { strokeDashoffset: 0, opacity: 1, duration: o.dur || 1.2, ease: 'power1.inOut' }, '>-' + (1.2 - (o.each || 0.3)));
+  });
+});
+</script>
