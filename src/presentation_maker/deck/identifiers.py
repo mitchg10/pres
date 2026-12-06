@@ -97,8 +97,23 @@ def disambiguate(ids: Iterable[str]) -> tuple[str, ...]:
     return tuple(resolved)
 
 
+def _smart_punctuation(text: str) -> str:
+    """Drop what pandoc's ``smart`` extension turns into non-kept punctuation.
+
+    ``---``/``--`` become em/en dashes and ``...`` an ellipsis; none of those
+    survive slugifying, so delete them here. Code spans (odd segments between
+    backticks) are left literal, as pandoc leaves them.
+    """
+    segments = text.split("`")
+    return "`".join(
+        seg if index % 2 else seg.replace("---", "").replace("--", "").replace("...", "")
+        for index, seg in enumerate(segments)
+    )
+
+
 def _slugify(text: str) -> str:
     """Apply steps 2-6 of the pandoc rule to attribute-free heading text."""
+    text = _smart_punctuation(text)
     kept = "".join(
         char
         for char in text.lower()
