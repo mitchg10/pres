@@ -49,9 +49,10 @@ def test_missing_html_is_stale(deck: Path) -> None:
 
 @pytest.mark.parametrize(
     "source",
-    ["index.qmd", "_quarto.yml", "styles.scss", "partials/_extra.qmd"],
+    ["index.qmd", "_quarto.yml", "styles.scss", "partials/_extra.qmd", "entities/local.html"],
 )
 def test_edited_deck_source_makes_the_build_stale(deck: Path, source: str) -> None:
+    (deck / source).parent.mkdir(exist_ok=True)
     _write(deck / source, _LATER + 60)
     assert is_html_stale(deck, deck.parent.parent) is True
 

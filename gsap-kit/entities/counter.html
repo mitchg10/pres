@@ -1,0 +1,22 @@
+<script>
+/* counter: number tween. data-to  data-from=0  data-decimals=0  data-prefix  data-suffix
+   data-label  data-size=160 (px)  data-color=maroon  data-dur=1.8 */
+gk.register('counter', function (el, o, tl) {
+  var dec = o.decimals || 0;
+  var num = document.createElement('div');
+  num.className = 'gk-num';
+  num.style.fontSize = (o.size || 160) + 'px';
+  num.style.color = gk.color(o.color);
+  el.appendChild(num);
+  if (o.label) {
+    var l = document.createElement('div');
+    l.className = 'gk-num-label';
+    l.textContent = o.label;
+    el.appendChild(l);
+  }
+  var st = { v: o.from || 0 };
+  function paint() { num.textContent = (o.prefix || '') + st.v.toFixed(dec) + (o.suffix || ''); }
+  paint();
+  tl.to(st, { v: o.to || 0, duration: o.dur || 1.8, ease: 'power2.out', onUpdate: paint });
+});
+</script>

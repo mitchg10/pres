@@ -206,3 +206,10 @@ machine, the slide ids it reads from source must equal the `<section id=...>` li
 that deck's rendered `index.html`, exactly. `tests/test_deck_golden.py` asserts it and
 skips when `presentations/` is absent, since that directory is gitignored. If you change
 `deck/identifiers.py` or `deck/parser.py`, run the suite somewhere the decks exist.
+
+## Animations (GSAP kit)
+
+Reusable themed entities live in `gsap-kit/` and are used with `<div class="gk" data-gk="flow" ...>` markup only.
+See `.agents/skills/gsap-kit/SKILL.md` (use and extend) and `.agents/skills/animation-preview/SKILL.md`
+(capture frames and view them as a filmstrip). Agents are expected to add entities,
+options, scripts, and new skills when they hit recurring friction (see "Grow the toolbox" in the gsap-kit skill). Gallery: `uv run pres shot gsap-gallery --contact-sheet`.

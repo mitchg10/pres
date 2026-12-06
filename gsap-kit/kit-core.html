@@ -1,0 +1,98 @@
+<script>
+/* GSAP kit core. Entities register with gk.register(name, build(el, o, tl)).
+   Markup: <div class="gk" data-gk="flow" data-nodes="A,B,C"></div>
+   Common options: data-trigger=enter|fragment, data-delay, data-speed, data-loop.
+   Debug: gk.seek(t), gk.replay(), gk.live(); add ?gk=end to the URL for final-state stills. */
+(function () {
+  var registry = {}, live = [];
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var END_STATE = /[?&]gk=end\b/.test(location.search);
+
+  function coerce(v) { return v !== '' && !isNaN(v) ? Number(v) : v === 'true' ? true : v === 'false' ? false : v; }
+  function opts(el) {
+    var o = {};
+    Object.keys(el.dataset).forEach(function (k) { o[k] = coerce(el.dataset[k]); });
+    return o;
+  }
+
+  var gk = window.gk = {
+    register: function (name, build) { registry[name] = build; },
+    names: function () { return Object.keys(registry); },
+    live: function () { return live.slice(); },
+    color: function (n) { return /^(#|rgb|var|hsl)/.test(n || '') ? n : 'var(--gk-' + (n || 'maroon') + ')'; },
+    list: function (s, d) { return s ? String(s).split(',').map(function (x) { return x.trim(); }) : (d || []); },
+    nums: function (s, d) { return gk.list(s, d).map(Number); },
+    // SVG element helper: gk.s('rect', {x:1}, parent)
+    s: function (tag, attrs, parent) {
+      var n = document.createElementNS(SVGNS, tag);
+      Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+      if (parent) parent.appendChild(n);
+      return n;
+    },
+    // Fixed-coordinate stage: scales to the container width, keeps aspect.
+    stage: function (el, w, h) {
+      return gk.s('svg', { viewBox: '0 0 ' + w + ' ' + h }, el);
+    },
+    seek: function (t) { live.forEach(function (i) { i.tl.pause(t); }); },
+    replay: function () { unmountAll(); mountSlide(Reveal.getCurrentSlide()); }
+  };
+
+  function mount(el) {
+    var name = el.dataset.gk, build = registry[name];
+    if (!build) { console.error('gk: unknown entity "' + name + '"; known: ' + gk.names().join(', ')); return; }
+    if (el._gkOrig === undefined) el._gkOrig = el.innerHTML;
+    el.innerHTML = el._gkOrig;
+    var o = opts(el);
+    var tl = gsap.timeline({ paused: true, delay: o.delay || 0, repeat: o.loop ? -1 : 0, repeatDelay: o.loop === true ? 1.5 : 0 });
+    try { build(el, o, tl); } catch (e) { console.error('gk: ' + name + ' failed', e); return; }
+    tl.timeScale(o.speed || 1);
+    var inst = { el: el, tl: tl };
+    live.push(inst);
+    if (END_STATE || (window.Reveal && Reveal.isPrintingPDF && Reveal.isPrintingPDF())) tl.progress(1).pause();
+    else if (o.trigger !== 'fragment') tl.play(0);
+    else tl.pause(0);
+  }
+
+  function unmount(inst) {
+    inst.tl.kill();
+    if (inst.el._gkOrig !== undefined) inst.el.innerHTML = inst.el._gkOrig;
+  }
+  function unmountAll() { live.splice(0).forEach(unmount); }
+  function unmountIn(slide) {
+    live = live.filter(function (i) { if (slide && slide.contains(i.el)) { unmount(i); return false; } return true; });
+  }
+  function mountSlide(slide) {
+    if (!slide) return;
+    // double rAF: wait for layout so measured sizes are right after the slide transition
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      slide.querySelectorAll('[data-gk]').forEach(mount);
+    }); });
+  }
+
+  function attach() {
+    if (Reveal.isPrintingPDF && Reveal.isPrintingPDF()) {
+      document.querySelectorAll('[data-gk]').forEach(mount);
+      return;
+    }
+    Reveal.on('slidechanged', function (e) { unmountIn(e.previousSlide); mountSlide(e.currentSlide); });
+    Reveal.on('fragmentshown', function (e) {
+      live.forEach(function (i) {
+        if (i.el.dataset.trigger === 'fragment' && (e.fragment === i.el || e.fragment.contains(i.el))) i.tl.play(0);
+      });
+    });
+    Reveal.on('fragmenthidden', function (e) {
+      live.forEach(function (i) {
+        if (i.el.dataset.trigger === 'fragment' && (e.fragment === i.el || e.fragment.contains(i.el))) i.tl.pause(0);
+      });
+    });
+    mountSlide(Reveal.getCurrentSlide());
+  }
+  function tryAttach() {
+    if (typeof gsap === 'undefined') { console.error('gk: gsap not loaded (CDN blocked?)'); return; }
+    if (window.Reveal && Reveal.isReady()) attach();
+    else if (window.Reveal) Reveal.on('ready', attach);
+    else setTimeout(tryAttach, 50);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tryAttach); else tryAttach();
+})();
+</script>

@@ -82,8 +82,10 @@ def _source_files(target_dir: Path, project_root: Path) -> Iterator[Path]:
     for name in ("index.qmd", "_quarto.yml", "styles.scss", "logo-inject.html"):
         yield target_dir / name
     yield from (target_dir / "partials").glob("**/*.qmd")
+    yield from (target_dir / "entities").glob("*.html")
     yield from (project_root / "styles").glob("*.scss")
     yield from (project_root / "partials").glob("*.qmd")
+    yield from (project_root / "gsap-kit").glob("**/*.[hs]*")
     yield project_root / "_brand.yml"
 
 

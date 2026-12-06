@@ -1,0 +1,202 @@
+<script>
+/* aikind: one consistent visual per kind of AI system, each in its own fixed colorblind-safe
+   (Okabe-Ito) color that is separate from the VT palette.
+   data-kind=ai|genai|llm|dm
+     ai    = training: data dots flow into a small net, loss curve drops   (blue)
+     genai = generation: seed copies travel out on tethers, become new shapes                    (amber)
+     llm   = big layered net, activations sweep, tokens stream out         (reddish purple)
+     dm    = picks one of a fixed, user-defined set of options             (bluish green)
+   data-size=hero|badge   hero fills its column (max 900px); badge is inline, 380px
+   data-width=<px>        override max width
+   data-label="..."       caption under the visual (default AI / GenAI / LLM / DM; "" hides)
+   data-tokens="Once,upon,a,time"   llm only, max 4
+   data-options="A,B,C,D" data-pick=2   dm only (pick is a zero-based index)
+   data-input="Instructions,Codebook,Excerpt"   chips on the left = what the model is fed (max ~4);
+                          they appear, an arrow draws, then the model runs. Use it to contrast
+                          an LLM's prompt with a DM's data-only input.
+   data-color             override the kind color (rarely; it breaks the consistency) */
+(function () {
+  var W = 600, H = 360, CY = 140;
+  var KINDS = {
+    ai: { label: 'AI', draw: drawAI },
+    genai: { label: 'GenAI', draw: drawGenAI },
+    llm: { label: 'LLM', draw: drawLLM },
+    dm: { label: 'DM', draw: drawDM }
+  };
+
+  function center(els) { gsap.set(els, { transformBox: 'fill-box', transformOrigin: '50% 50%' }); }
+
+  function rng(seed) {
+    return function () { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  }
+
+  // Layered net: returns { layers: [[circle]], edges: [line] }
+  function net(svg, xs, counts, gap, r, col, edgeW) {
+    var pos = xs.map(function (x, i) {
+      var n = counts[i];
+      return Array.from({ length: n }, function (_, k) { return { x: x, y: CY + (k - (n - 1) / 2) * gap }; });
+    });
+    var edges = [], eg = gk.s('g', {}, svg);
+    for (var i = 0; i < pos.length - 1; i++) pos[i].forEach(function (a) {
+      pos[i + 1].forEach(function (b) {
+        edges.push(gk.s('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: 'var(--gk-stone)', 'stroke-width': edgeW, opacity: 0.35 }, eg));
+      });
+    });
+    var layers = pos.map(function (ps) {
+      return ps.map(function (p) { return gk.s('circle', { cx: p.x, cy: p.y, r: r, fill: col }, svg); });
+    });
+    return { layers: layers, edges: edges, pos: pos };
+  }
+
+  function drawAI(svg, col, o, tl) {
+    var rand = rng(o.seed || 3);
+    var n = net(svg, [250, 330, 410], [3, 4, 2], 62, 16, col, 4);
+    var all = [].concat.apply([], n.layers);
+    center(all);
+    tl.from(all, { scale: 0, duration: 0.4, ease: 'back.out(2)', stagger: 0.04 }, 0)
+      .from(n.edges, { opacity: 0, duration: 0.4 }, 0.2);
+    // data dots fly into the input layer
+    for (var i = 0; i < 9; i++) {
+      var d = gk.s('circle', { cx: 30 + rand() * 130, cy: 40 + rand() * 200, r: 9, fill: col, opacity: 0.55 }, svg);
+      var tgt = n.pos[0][i % 3];
+      tl.from(d, { opacity: 0, duration: 0.25 }, 0.3 + i * 0.05)
+        .to(d, { attr: { cx: tgt.x, cy: tgt.y }, opacity: 0, duration: 0.6, ease: 'power2.in' }, 1 + i * 0.18);
+    }
+    tl.to(n.edges, { opacity: 0.9, stroke: col, duration: 0.25, yoyo: true, repeat: 5, stagger: 0.005 }, 1.4);
+    // loss curve
+    gk.s('path', { d: 'M450 40 V240 H590', fill: 'none', stroke: 'var(--gk-stone)', 'stroke-width': 4 }, svg);
+    var c = gk.s('path', { d: 'M460 60 C 490 190, 520 215, 585 225', fill: 'none', stroke: col, 'stroke-width': 7, 'stroke-linecap': 'round' }, svg);
+    var t = gk.s('text', { x: 520, y: 275, 'text-anchor': 'middle', 'font-size': 26 }, svg);
+    t.textContent = 'Loss';
+    var L = c.getTotalLength();
+    tl.from(t, { opacity: 0, duration: 0.3 }, 0.4)
+      .fromTo(c, { strokeDasharray: L, strokeDashoffset: L, opacity: 0 }, { strokeDashoffset: 0, opacity: 1, duration: 2.4, ease: 'power1.inOut' }, 1.2);
+  }
+
+  var SHAPES = [
+    function (g, col) { return gk.s('circle', { cx: 0, cy: 0, r: 26, fill: col }, g); },
+    function (g, col) { return gk.s('polygon', { points: '0,-32 32,0 0,32 -32,0', fill: col }, g); },
+    function (g, col) { return gk.s('polygon', { points: '0,-30 30,24 -30,24', fill: col }, g); },
+    function (g, col) { return gk.s('rect', { x: -24, y: -24, width: 48, height: 48, rx: 6, fill: col }, g); },
+    function (g, col) { return gk.s('polygon', { points: '0,-32 9,-10 32,-10 14,5 20,28 0,14 -20,28 -14,5 -32,-10 -9,-10', fill: col }, g); },
+    function (g, col) { return gk.s('polygon', { points: '28,0 14,24 -14,24 -28,0 -14,-24 14,-24', fill: col }, g); }
+  ];
+
+  // Each shape is visibly derived from the seed: a copy of the seed circle travels out along a
+  // tether that stays drawn, then turns into the new shape where it lands.
+  function drawGenAI(svg, col, o, tl) {
+    var cx = W / 2, tg = gk.s('g', {}, svg), sg = gk.s('g', {}, svg);
+    var seed = gk.s('circle', { cx: cx, cy: CY, r: 18, fill: col }, svg);
+    center(seed);
+    tl.from(seed, { scale: 0, duration: 0.4, ease: 'back.out(2)' }, 0)
+      .to(seed, { scale: 1.8, duration: 0.35, yoyo: true, repeat: 1, ease: 'power1.inOut' }, 0.4);
+    var made = SHAPES.map(function (mk, i) {
+      var a = -Math.PI / 2 + i * 2 * Math.PI / SHAPES.length, t0 = 1.1 + i * 0.15;
+      var x = cx + Math.cos(a) * 190, y = CY + Math.sin(a) * 105;
+      var line = gk.s('line', { x1: cx, y1: CY, x2: x, y2: y, stroke: col, 'stroke-width': 4, 'stroke-dasharray': '2 10', 'stroke-linecap': 'round', opacity: 0.6 }, tg);
+      var copy = gk.s('circle', { cx: cx, cy: CY, r: 18, fill: col, opacity: 0 }, sg);
+      var g = gk.s('g', { transform: 'translate(' + x + ',' + y + ')' }, sg), wrap = gk.s('g', {}, g);
+      mk(wrap, col);
+      center([copy, wrap]);
+      tl.from(line, { attr: { x2: cx, y2: CY }, duration: 0.5, ease: 'power1.out' }, t0)
+        .set(copy, { opacity: 1 }, t0)
+        .to(copy, { attr: { cx: x, cy: y }, duration: 0.5, ease: 'power1.out' }, t0)
+        .to(copy, { scale: 0, opacity: 0, duration: 0.35 }, t0 + 0.5)
+        .from(wrap, { scale: 0.4, rotation: -90, opacity: 0, duration: 0.5, ease: 'back.out(1.8)' }, t0 + 0.45);
+      return wrap;
+    });
+    tl.to(made, { scale: 1.15, duration: 0.3, yoyo: true, repeat: 1, stagger: 0.08 }, '+=0.2');
+  }
+
+  function drawLLM(svg, col, o, tl) {
+    var n = net(svg, [40, 100, 160, 220, 280], [6, 6, 6, 6, 6], 40, 11, col, 1.5);
+    var all = [].concat.apply([], n.layers);
+    center(all);
+    gsap.set(all, { opacity: 0.4 });
+    tl.from(all, { scale: 0, duration: 0.3, ease: 'back.out(2)', stagger: 0.01 }, 0)
+      .from(n.edges, { opacity: 0, duration: 0.4 }, 0.2);
+    var words = gk.list(o.tokens, ['Once', 'upon', 'a', 'time']).slice(0, 4);
+    words.forEach(function (w, k) {
+      var t0 = 0.9 + k * 0.9;
+      n.layers.forEach(function (layer, j) {
+        tl.to(layer, { opacity: 1, duration: 0.12, yoyo: true, repeat: 1 }, t0 + j * 0.09);
+      });
+      var g = gk.s('g', {}, svg), y = 30 + k * 62;
+      gk.s('rect', { x: 340, y: y, width: 240, height: 50, rx: 12, fill: 'none', stroke: col, 'stroke-width': 4 }, g);
+      var t = gk.s('text', { x: 460, y: y + 36, 'text-anchor': 'middle', 'font-size': 30, 'font-weight': 700 }, g);
+      t.textContent = w;
+      center(g);
+      tl.from(g, { opacity: 0, x: -30, duration: 0.35, ease: 'power2.out' }, t0 + 0.5);
+    });
+  }
+
+  function drawDM(svg, col, o, tl) {
+    var opts = gk.list(o.options, ['A', 'B', 'C', 'D']), pick = o.pick === undefined ? 2 : o.pick;
+    var cols = opts.length > 4 ? 3 : 2, rows = Math.ceil(opts.length / cols);
+    var bw = (480 - (cols - 1) * 20) / cols, bh = Math.min(90, (230 - (rows - 1) * 16) / rows);
+    var frame = gk.s('rect', { x: 40, y: 10, width: 520, height: 260, rx: 18, fill: 'none', stroke: 'var(--gk-stone)', 'stroke-width': 3, 'stroke-dasharray': '12 10' }, svg);
+    tl.from(frame, { opacity: 0, duration: 0.4 }, 0);
+    var chips = opts.map(function (label, i) {
+      var x = 60 + (i % cols) * (bw + 20), y = 25 + Math.floor(i / cols) * (bh + 16) + (230 - rows * bh - (rows - 1) * 16) / 2;
+      var g = gk.s('g', {}, svg);
+      var r = gk.s('rect', { x: x, y: y, width: bw, height: bh, rx: 14, fill: '#fff', stroke: col, 'stroke-width': 4 }, g);
+      var t = gk.s('text', { x: x + bw / 2, y: y + bh / 2 + 12, 'text-anchor': 'middle', 'font-size': 34, 'font-weight': 700 }, g);
+      t.textContent = label;
+      return { g: g, r: r, t: t, x: x, y: y };
+    });
+    tl.from(chips.map(function (c) { return c.g; }), { opacity: 0, y: 20, duration: 0.4, ease: 'power2.out', stagger: 0.1 }, 0.3);
+    var start = 0.5 + opts.length * 0.1;
+    chips.forEach(function (c, i) {
+      tl.to(c.r, { attr: { 'stroke-width': 10 }, duration: 0.15, yoyo: true, repeat: 1 }, start + i * 0.3);
+    });
+    var p = chips[pick] || chips[0], tp = start + chips.length * 0.3 + 0.1;
+    tl.to(p.r, { fill: col, duration: 0.3 }, tp)
+      .to(p.t, { fill: '#fff', duration: 0.3 }, tp)
+      .to(chips.filter(function (c) { return c !== p; }).map(function (c) { return c.g; }), { opacity: 0.35, duration: 0.4 }, tp);
+    var ck = gk.s('path', { d: 'M' + (p.x + 16) + ' ' + (p.y + bh / 2) + ' l12 12 l22 -24', fill: 'none', stroke: '#fff', 'stroke-width': 6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
+    var L = ck.getTotalLength();
+    tl.fromTo(ck, { strokeDasharray: L, strokeDashoffset: L, opacity: 0 }, { strokeDashoffset: 0, opacity: 1, duration: 0.35 }, tp + 0.2);
+  }
+
+  // Input column: stacked chips (what the model is fed) + arrow into the model. Done by t=1.
+  var IN = 270;
+  function drawInput(svg, col, o, tl) {
+    var items = gk.list(o.input), h = 52, gap = 14;
+    var y0 = CY - (items.length * h + (items.length - 1) * gap) / 2;
+    var rects = [], groups = items.map(function (txt, i) {
+      var g = gk.s('g', {}, svg), y = y0 + i * (h + gap);
+      rects.push(gk.s('rect', { x: 10, y: y, width: 230, height: h, rx: 12, fill: '#fff', stroke: 'var(--gk-stone)', 'stroke-width': 3 }, g));
+      var t = gk.s('text', { x: 125, y: y + 35, 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 600 }, g);
+      t.textContent = txt;
+      return g;
+    });
+    var arrow = gk.s('path', { d: 'M250 ' + CY + ' H' + (IN + 25) + ' m-12 -12 l12 12 l-12 12', fill: 'none', stroke: col, 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
+    var L = arrow.getTotalLength();
+    tl.from(groups, { opacity: 0, x: -20, duration: 0.35, ease: 'power2.out', stagger: 0.12 }, 0)
+      .fromTo(arrow, { strokeDasharray: L, strokeDashoffset: L }, { strokeDashoffset: 0, duration: 0.3 }, 0.6)
+      .to(rects, { stroke: col, duration: 0.3 }, 0.7);
+  }
+
+  gk.register('aikind', function (el, o, tl) {
+    var kind = KINDS[o.kind];
+    if (!kind) { console.error('gk aikind: unknown kind "' + o.kind + '"; use ai, genai, llm, dm'); return; }
+    var badge = o.size === 'badge';
+    el.style.maxWidth = (o.width || (badge ? 380 : 900)) + 'px';
+    var col = gk.color(o.color || o.kind);
+    var label = o.label === undefined ? kind.label : String(o.label);
+    var inW = o.input ? IN : 0;
+    var svg = gk.stage(el, W + inW, label ? H : 290);
+    if (inW) {
+      drawInput(svg, col, o, tl);
+      var sub = gsap.timeline();
+      kind.draw(gk.s('g', { transform: 'translate(' + IN + ',0)' }, svg), col, o, sub);
+      tl.add(sub, 1);
+    } else kind.draw(svg, col, o, tl);
+    if (label) {
+      var t = gk.s('text', { x: inW + W / 2, y: 340, 'text-anchor': 'middle', 'font-size': badge ? 64 : 44, 'font-weight': 800 }, svg);
+      t.style.fill = col; t.textContent = label;
+      tl.from(t, { opacity: 0, duration: 0.4 }, 0);
+    }
+  });
+})();
+</script>

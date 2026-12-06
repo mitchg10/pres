@@ -1,0 +1,35 @@
+<script>
+/* flow: pipeline of nodes joined by arrows, packets travel through.
+   data-nodes="Audio,Transcript,Codes"  data-color=maroon  data-packets=3  data-h=240
+   data-accent="2" (node indexes in orange) */
+gk.register('flow', function (el, o, tl) {
+  var names = gk.list(o.nodes, ['In', 'Process', 'Out']), n = names.length;
+  var W = 1200, H = o.h || 240, nw = Math.min(220, W / n * 0.62), nh = 100, y = H / 2;
+  var gap = (W - n * nw) / (n - 1 || 1), svg = gk.stage(el, W, H), accent = gk.list(o.accent).map(Number);
+  var nodes = [], arrows = [], xs = [];
+  names.forEach(function (name, i) {
+    var x = i * (nw + gap), g = gk.s('g', {}, svg);
+    gk.s('rect', { x: x, y: y - nh / 2, width: nw, height: nh, rx: 18,
+      fill: accent.indexOf(i) >= 0 ? 'var(--gk-orange)' : gk.color(o.color) }, g);
+    var t = gk.s('text', { x: x + nw / 2, y: y + 10, 'text-anchor': 'middle', 'font-size': 30, 'font-weight': 700 }, g);
+    t.style.fill = '#fff'; t.textContent = name;
+    nodes.push(g); xs.push(x + nw / 2);
+    if (i < n - 1) {
+      var a = gk.s('line', { x1: x + nw + 12, x2: x + nw + gap - 12, y1: y, y2: y, stroke: 'var(--gk-stone)',
+        'stroke-width': 5, 'stroke-linecap': 'round' }, svg);
+      arrows.push(a);
+    }
+  });
+  gsap.set(nodes, { transformBox: 'fill-box', transformOrigin: '50% 50%' });
+  nodes.forEach(function (g, i) {
+    tl.from(g, { scale: 0, opacity: 0, duration: 0.5, ease: 'back.out(1.7)' }, i * 0.45);
+    if (arrows[i]) tl.from(arrows[i], { attr: { x2: arrows[i].getAttribute('x1') }, opacity: 0, duration: 0.4, ease: 'power2.out' }, i * 0.45 + 0.3);
+  });
+  var start = n * 0.45 + 0.3, hop = 0.7;
+  for (var k = 0; k < (o.packets === undefined ? 3 : o.packets); k++) {
+    var p = gk.s('circle', { cx: xs[0], cy: y, r: 14, fill: 'var(--gk-yellow)', stroke: 'var(--gk-ink)', 'stroke-width': 3, opacity: 0 }, svg);
+    var kf = xs.slice(1).map(function (x) { return { x: x - xs[0], duration: hop, ease: 'power1.inOut' }; });
+    tl.set(p, { opacity: 1 }, start + k * 0.6).to(p, { keyframes: kf }, start + k * 0.6).to(p, { opacity: 0, duration: 0.2 }, '>');
+  }
+});
+</script>

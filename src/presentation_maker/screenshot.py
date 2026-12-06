@@ -39,6 +39,21 @@ _FRAGMENT_MS = 250
 _POSTER_NAME = "poster.png"
 
 
+def _not_ready_message(url: str, pres_dir: Path) -> str:
+    """Explain a reveal.js timeout, naming the hidden-directory cause when it applies."""
+    if any(part.startswith(".") for part in pres_dir.resolve().parts):
+        return (
+            f"reveal.js never became ready at {url}. The deck is under a hidden "
+            "directory, where Quarto ignores _quarto.yml and renders plain HTML. "
+            "Mirror to /tmp/<name>, delete the copied index.html and index_files/, "
+            "and shoot again."
+        )
+    return (
+        f"reveal.js never became ready at {url}. If the deck was rendered "
+        "recently, check that index_files/ sits beside index.html."
+    )
+
+
 def capture_presentation(
     slug: str,
     pres_dir: Path,
@@ -56,10 +71,7 @@ def capture_presentation(
         settle_ms=options.wait_ms,
     ) as (page, diagnostics):
         if not wait_for_reveal(page):
-            raise RuntimeError(
-                f"reveal.js never became ready at {url}. If the deck was rendered "
-                "recently, check that index_files/ sits beside index.html."
-            )
+            raise RuntimeError(_not_ready_message(url, pres_dir))
         slides = reveal.list_slides(page)
         indices = parse_slide_selector(options.slides, slides)
         images, overflow = _capture_slides(page, slides, indices, out_dir, options)

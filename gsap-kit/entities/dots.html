@@ -1,0 +1,51 @@
+<script>
+/* dots: a grid of dots that morphs through states (more/fewer dots, new grid shape, highlighted subset).
+   data-states="10x10;10x10/60;10x10/60+15;5x5"
+        COLSxROWS  grid shape (dots stay square-spaced and centered)
+        /N         show only N dots     +K  draw K of the shown dots in orange
+   data-order=seq|shuffle  which dots vanish/highlight: seq = from the end, shuffle = random (data-seed=1)
+   data-color=maroon  data-h=600  data-hold=1.2 (seconds per state)  data-dur=1 (morph seconds) */
+gk.register('dots', function (el, o, tl) {
+  var W = 1200, H = o.h || 600, hold = o.hold || 1.2, dur = o.dur || 1, col = gk.color(o.color);
+  var states = String(o.states || '10x10').split(';').map(function (s) {
+    var m = s.trim().match(/^(\d+)x(\d+)(?:\/(\d+))?(?:\+(\d+))?$/);
+    if (!m) { console.error('gk dots: bad state "' + s + '"'); return null; }
+    var cap = +m[1] * +m[2];
+    return { c: +m[1], r: +m[2], cap: cap, n: Math.min(m[3] ? +m[3] : cap, cap), k: +(m[4] || 0) };
+  }).filter(Boolean);
+  var total = Math.max.apply(null, states.map(function (s) { return s.cap; }));
+  var seed = (o.seed || 1) >>> 0, perm = [];
+  for (var i = 0; i < total; i++) perm.push(i);
+  if (o.order === 'shuffle') for (var j = total - 1; j > 0; j--) {
+    seed = (seed + 0x6D2B79F5) >>> 0; var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    var k = ((t ^ (t >>> 14)) >>> 0) % (j + 1), tmp = perm[j]; perm[j] = perm[k]; perm[k] = tmp;
+  }
+  function layout(s) {   // per dot: {x, y, r, on, hot}
+    var cell = Math.min(W / s.c, H / s.r), ox = (W - cell * s.c) / 2 + cell / 2, oy = (H - cell * s.r) / 2 + cell / 2;
+    var shown = perm.filter(function (i) { return i < s.cap; }).slice(0, s.n), out = [];
+    for (var i = 0; i < total; i++) {
+      var rank = shown.indexOf(i);
+      out.push({ x: ox + (i % s.c) * cell, y: oy + Math.floor(i / s.c) * cell, r: cell * 0.32, on: rank >= 0, hot: rank >= 0 && rank < s.k });
+    }
+    return out;
+  }
+  var svg = gk.stage(el, W, H), first = layout(states[0]);
+  var dots = first.map(function (d) {
+    return gk.s('circle', { cx: d.x, cy: d.y, r: d.on ? d.r : 0, fill: d.hot ? 'var(--gk-orange)' : col }, svg);
+  });
+  tl.from(dots.filter(function (_, i) { return first[i].on; }), { attr: { r: 0 }, duration: 0.5, ease: 'back.out(2)', stagger: { amount: 0.8 } });
+  var prev = first, t0 = 0.8 + 0.5 + hold;
+  states.slice(1).forEach(function (s) {
+    var next = layout(s);
+    dots.forEach(function (c, i) {
+      var a = prev[i], b = next[i], at = t0 + (i / total) * 0.4;
+      if (!a.on && b.on) tl.set(c, { attr: { cx: b.x, cy: b.y, r: 0 } }, t0).to(c, { attr: { r: b.r }, duration: dur * 0.6, ease: 'back.out(2)' }, at + dur * 0.3);
+      else if (a.on && !b.on) tl.to(c, { attr: { r: 0 }, duration: dur * 0.6, ease: 'power2.in' }, at);
+      else if (a.on && b.on) tl.to(c, { attr: { cx: b.x, cy: b.y, r: b.r }, duration: dur, ease: 'power2.inOut' }, at);
+      if (b.on && a.hot !== b.hot) tl.set(c, { attr: { fill: b.hot ? 'var(--gk-orange)' : col } }, at + dur / 2);
+    });
+    prev = next; t0 += dur + 0.4 + hold;
+  });
+});
+</script>

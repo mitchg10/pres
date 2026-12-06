@@ -1,0 +1,70 @@
+<script>
+/* conceptmap: labeled concepts with optional relationship labels on edges and notes on vertices.
+   data-nodes="Label;Label|note;Label@x,y;Label*"   ; separates, | adds a small note line inside the node,
+        @x,y pins a node (0-100 percent of the stage), * draws it in orange. Unpinned nodes: first one in the
+        center, the rest on a ring (data-layout=ring puts all on the ring).
+   data-edges="A>B:causes;B-C;C>A:feeds"   > directed, - undirected, :label optional, names match node Labels
+   data-color=maroon  data-h=600  data-each=0.5 (seconds between edges) */
+gk.register('conceptmap', function (el, o, tl) {
+  var W = 1200, H = o.h || 600, svg = gk.stage(el, W, H), col = gk.color(o.color), nodes = [], byName = {};
+  gk.list(o.nodes, []).join(',').split(';').forEach(function (raw) {
+    raw = raw.trim(); if (!raw) return;
+    var n = { accent: /\*$/.test(raw) }; raw = raw.replace(/\*$/, '');
+    var pos = raw.match(/@(-?[\d.]+),\s*(-?[\d.]+)$/);
+    if (pos) { n.px = +pos[1] / 100 * W; n.py = +pos[2] / 100 * H; raw = raw.replace(/@.*$/, ''); }
+    var parts = raw.split('|'); n.label = parts[0].trim(); n.note = (parts[1] || '').trim();
+    nodes.push(n); byName[n.label] = n;
+  });
+  var free = nodes.filter(function (n) { return n.px === undefined; }), ring = o.layout === 'ring' ? free : free.slice(1);
+  if (o.layout !== 'ring' && free[0]) { free[0].px = W / 2; free[0].py = H / 2; }
+  ring.forEach(function (n, i) {
+    var a = -Math.PI / 2 + i * 2 * Math.PI / ring.length;
+    n.px = W / 2 + Math.cos(a) * W * 0.36; n.py = H / 2 + Math.sin(a) * H * 0.36;
+  });
+  nodes.forEach(function (n) { n.hw = Math.max(n.label.length * 9, n.note.length * 6.5) + 30; n.hh = n.note ? 48 : 34; });
+
+  var edgeG = gk.s('g', {}, svg), nodeG = gk.s('g', {}, svg), els = [];
+  gk.list(o.edges, []).join(',').split(';').forEach(function (raw) {
+    var m = raw.trim().match(/^(.+?)\s*([>-])\s*([^:>]+?)\s*(?::(.*))?$/);
+    if (!m || !byName[m[1]] || !byName[m[3]]) { if (raw.trim()) console.error('gk conceptmap: bad edge "' + raw + '"'); return; }
+    var a = byName[m[1]], b = byName[m[3]], dx = b.px - a.px, dy = b.py - a.py, len = Math.hypot(dx, dy) || 1;
+    var ux = dx / len, uy = dy / len;
+    function cut(n) { return Math.min(n.hw / (Math.abs(ux) || 1e-6), n.hh / (Math.abs(uy) || 1e-6)) + 8; }
+    var x1 = a.px + ux * cut(a), y1 = a.py + uy * cut(a), x2 = b.px - ux * cut(b), y2 = b.py - uy * cut(b);
+    var g = gk.s('g', {}, edgeG), directed = m[2] === '>', stop = directed ? 16 : 0;
+    var line = gk.s('line', { x1: x1, y1: y1, x2: x2 - ux * stop, y2: y2 - uy * stop, stroke: 'var(--gk-stone)',
+      'stroke-width': 5, 'stroke-linecap': 'round' }, g);
+    var parts = [line];
+    if (directed) parts.push(gk.s('polygon', { points: '0,0 -22,-11 -22,11', fill: 'var(--gk-stone)',
+      transform: 'translate(' + x2 + ',' + y2 + ') rotate(' + Math.atan2(dy, dx) * 180 / Math.PI + ')' }, g));
+    if (m[4] && m[4].trim()) {
+      var lab = m[4].trim(), lw = lab.length * 14 + 28, mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      parts.push(gk.s('rect', { x: mx - lw / 2, y: my - 20, width: lw, height: 40, rx: 20, fill: '#fff',
+        stroke: 'var(--gk-stone)', 'stroke-width': 3 }, g));
+      var t = gk.s('text', { x: mx, y: my + 9, 'text-anchor': 'middle', 'font-size': 26, 'font-style': 'italic' }, g);
+      t.textContent = lab; parts.push(t);
+    }
+    els.push({ g: g, line: line, parts: parts });
+  });
+
+  var nodeEls = nodes.map(function (n) {
+    var g = gk.s('g', {}, nodeG);
+    gk.s('rect', { x: n.px - n.hw, y: n.py - n.hh, width: n.hw * 2, height: n.hh * 2, rx: 22,
+      fill: n.accent ? 'var(--gk-orange)' : col }, g);
+    var t = gk.s('text', { x: n.px, y: n.py + (n.note ? -4 : 10), 'text-anchor': 'middle', 'font-size': 32, 'font-weight': 700 }, g);
+    t.style.fill = '#fff'; t.textContent = n.label;
+    if (n.note) { var s = gk.s('text', { x: n.px, y: n.py + 28, 'text-anchor': 'middle', 'font-size': 22 }, g);
+      s.style.fill = '#fff'; s.textContent = n.note; }
+    return g;
+  });
+  gsap.set(nodeEls, { transformBox: 'fill-box', transformOrigin: '50% 50%' });
+  tl.from(nodeEls, { scale: 0, opacity: 0, duration: 0.5, ease: 'back.out(1.7)', stagger: 0.2 });
+  var each = o.each || 0.5, t0 = nodes.length * 0.2 + 0.4;
+  els.forEach(function (e, i) {
+    var L = e.line.getTotalLength();
+    // opacity 0 until the draw starts: a round linecap paints a dot even at full dash offset
+    tl.fromTo(e.line, { strokeDasharray: L, strokeDashoffset: L, opacity: 0 }, { strokeDashoffset: 0, opacity: 1, duration: 0.5, ease: 'power1.inOut' }, t0 + i * each);
+    if (e.parts.length > 1) tl.from(e.parts.slice(1), { opacity: 0, duration: 0.3 }, t0 + i * each + 0.4);
+  });
+});
+</script>
