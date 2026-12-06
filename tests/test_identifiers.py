@@ -44,6 +44,15 @@ PANDOC_CASES = [
     ("Calibrating λ: High-Precision Recovery", "calibrating-λ-high-precision-recovery"),
     ("Cost-Sensitive λ", "cost-sensitive-λ"),
     ("Assumption #1: Propose, Don't Detect", "assumption-1-propose-dont-detect"),
+    # Smart punctuation: `--`, `---`, `...` become dashes/ellipsis, then deleted.
+    ("Previous Analysis -- 2026 ASEE Annual Conference",
+     "previous-analysis-2026-asee-annual-conference"),
+    ("A---B", "ab"),
+    ("Wait...", "wait"),
+    ("Pre-- post", "pre-post"),
+    ("1--2 range", "range"),
+    # ...but not inside code spans.
+    ("`x--y` code", "x--y-code"),
 ]
 
 
