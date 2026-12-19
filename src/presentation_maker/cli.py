@@ -339,7 +339,7 @@ def export_html(
     console.print(f"\n[bold green]Standalone HTML saved:[/bold green] {written}")
     console.print(f"[dim]{size_mb:.1f} MB — one file, no index_files/ needed.[/dim]")
     console.print(
-        "[dim]Chalkboard and the speaker-notes window are unavailable in an "
+        "[dim]Speaker notes are stripped; chalkboard is unavailable in an "
         "embedded deck.[/dim]"
     )
 

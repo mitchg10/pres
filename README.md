@@ -111,6 +111,8 @@ theme, GSAP and Font Awesome are all embedded inside it.
 - **Chalkboard and the speaker-notes window (`s`) don't work** in an exported file. Reveal loads
   both on demand at click time, which is exactly what cannot be embedded ahead of time. Use the
   normal `index.html` when you need to draw on your slides while presenting.
+- **Speaker notes are stripped** (`::: {.notes}` blocks are removed by
+  `src/presentation_maker/strip_notes.lua`), so anyone you share the file with sees only the slides.
 - Your normal build is untouched — `index.html` and `index_files/` stay exactly as they were, so
   `pres preview`, `pres pdf` and `pres shot` keep working as usual.
 - Pass `--output path/to/file.html` to write it somewhere else.

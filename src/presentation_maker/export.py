@@ -13,7 +13,11 @@ _PROFILE_FILENAME = f"_quarto-{_PROFILE_NAME}.yml"
 # refuses to render at all while it is on. A `-M chalkboard:false` override does
 # not help: the deck's own `format.revealjs` block wins over top-level metadata.
 # A render profile is the one mechanism that merges *into* that format block.
-_PROFILE_CONTENT = """\
+# The filter strips `::: {.notes}` so viewers of a shared file can't read them.
+_STRIP_NOTES_FILTER = Path(__file__).with_name("strip_notes.lua")
+_PROFILE_CONTENT = f"""\
+filters:
+  - "{_STRIP_NOTES_FILTER.as_posix()}"
 format:
   revealjs:
     embed-resources: true

@@ -70,3 +70,11 @@ def test_a_stray_profile_file_is_not_clobbered(deck: Path) -> None:
     with pytest.raises(FileExistsError):
         export_standalone_html("my-talk", deck)
     assert (deck / _PROFILE_FILENAME).read_text(encoding="utf-8") == "mine\n"
+
+
+def test_profile_strips_speaker_notes() -> None:
+    """A shared standalone file must not leak the presenter's notes."""
+    from presentation_maker.export import _STRIP_NOTES_FILTER
+
+    assert _STRIP_NOTES_FILTER.is_file()
+    assert _STRIP_NOTES_FILTER.as_posix() in _PROFILE_CONTENT
