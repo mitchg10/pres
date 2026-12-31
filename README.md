@@ -88,6 +88,7 @@ When you run `uv run pres new`, the wizard walks you through these prompts in or
 | **Content slide types** | Multi-select. Options: Bullet List, Text with Image, Section Divider, Three Cards, Text with Question. |
 | **Slide count** | For each slide type you selected, how many placeholder slides to generate (1–20). |
 | **Floating section header** | Yes/No. Whether to show a navigation header that highlights the current section. Defaults to No. |
+| **Folder** | Optional folder to file it under (e.g. `conferences`). Leave blank for none. |
 
 ---
 

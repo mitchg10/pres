@@ -91,7 +91,7 @@ capture separate; `--no-render` to skip the rebuild; `--json` for machine-readab
 ## How the decks are built
 
 - **Decks may sit in one folder level**: `presentations/<slug>/` or
-  `presentations/<folder>/<slug>/`. Below, `presentations/<slug>` means either; find the real
+  `presentations/<folder>/<slug>/`. In this file, `presentations/<slug>` means either; find the real
   path with `pres list`. Commands take the bare slug. Move decks only with `pres move`, which
   rewrites their `../../styles/...` paths. In Python, use `presentation_maker.library`
   (`entry_dirs`, `resolve`) instead of globbing `presentations/*/`.
@@ -187,6 +187,9 @@ in `pres export`; use a join-URL + QR slide as the fallback.
   `self-contained: false` and refuses to render at all while it is on, so the export writes a
   temporary `_quarto-pres-embed.yml` profile that disables it. A `-M chalkboard:false` override
   does *not* work — the deck's own `format.revealjs` block wins over top-level metadata.
+- **`pres preview` with no name opens an interactive picker.** Without a terminal it lists the
+  available names and exits 1. `--recent` reopens the last deck or poster previewed on this
+  machine (`.pres-recent.json`, gitignored), so in scripts always pass an explicit slug.
 - **`pres preview` never exits.** It is a live server for a person. Use `pres shot` instead; if a
   preview is already running, `--url http://localhost:4200/...` will capture from it.
 - **A plain `--slide` capture shows the slide with every fragment revealed**, so you see all of
