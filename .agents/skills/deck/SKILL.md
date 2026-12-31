@@ -12,10 +12,11 @@ during this step.
 
 ## 1. Resolve the name
 
-Decks live in `presentations/<slug>/`, posters in `posters/<slug>/`.
+Decks live in `presentations/<slug>/` or `presentations/<folder>/<slug>/`; posters the same
+under `posters/`.
 
 ```bash
-ls presentations posters
+uv run pres list && uv run pres poster list
 ```
 
 Match the user's words to a slug (substring, word overlap, obvious nicknames: "defense"
@@ -48,8 +49,8 @@ In the deck folder:
 Then recent history, which usually tells you what the user was in the middle of:
 
 ```bash
-git log --oneline -8 -- presentations/<slug>   # or posters/<slug>
-git status --short -- presentations/<slug>
+git -C presentations log --oneline -8 -- <folder>/<slug>   # or -C posters
+git -C presentations status --short -- <folder>/<slug>
 ```
 
 Skip `index.html` and `index_files/` — build output.

@@ -38,7 +38,8 @@ Output lands in `build/shots/<slug>/` (gitignored) unless you pass `--out`.
 
 | Command | What it does |
 |---|---|
-| `uv run pres list` | Slugs of every presentation |
+| `uv run pres list` | Folder, slug, and path of every presentation |
+| `uv run pres move <slug> <folder>` | File a deck or poster in a folder (`.` = top level) |
 | `uv run pres check` | Static checks over every deck's source |
 | `uv run pres check <slug>` | Check one deck |
 | `uv run pres check <slug> --json` | Slide list plus diagnostics, machine-readable |
@@ -89,6 +90,11 @@ capture separate; `--no-render` to skip the rebuild; `--json` for machine-readab
 
 ## How the decks are built
 
+- **Decks may sit in one folder level**: `presentations/<slug>/` or
+  `presentations/<folder>/<slug>/`. Below, `presentations/<slug>` means either; find the real
+  path with `pres list`. Commands take the bare slug. Move decks only with `pres move`, which
+  rewrites their `../../styles/...` paths. In Python, use `presentation_maker.library`
+  (`entry_dirs`, `resolve`) instead of globbing `presentations/*/`.
 - **Slides are `##` headings** in `presentations/<slug>/index.qmd`. Each becomes one slide.
 - **Slide ids** are slugs of those headings (`## The Failure Categories` →
   `the-failure-categories`). Prefer ids over indices in `--slide`: they survive slide reordering.

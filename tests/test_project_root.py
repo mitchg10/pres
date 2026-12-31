@@ -80,6 +80,7 @@ def test_removed_project_root_global_points_at_its_replacement() -> None:
 
 def test_importing_from_outside_a_project_does_not_raise(tmp_path: Path) -> None:
     """The regression this phase exists to prevent."""
+    import os
     import subprocess
     import sys
 
@@ -87,7 +88,7 @@ def test_importing_from_outside_a_project_does_not_raise(tmp_path: Path) -> None
     result = subprocess.run(
         [sys.executable, "-c", "import presentation_maker.generator; print('ok')"],
         cwd=tmp_path,
-        env={"PYTHONPATH": str(src), "PATH": "/usr/bin:/bin"},
+        env={**os.environ, "PYTHONPATH": str(src)},  # Windows needs SYSTEMROOT to start Python
         capture_output=True,
         text=True,
     )

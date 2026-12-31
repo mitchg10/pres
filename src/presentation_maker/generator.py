@@ -4,6 +4,7 @@ import functools
 import shutil
 from pathlib import Path
 
+from presentation_maker import library
 from presentation_maker.models import PresentationConfig
 from presentation_maker.templates import (
     _PARTIAL_FILENAMES,
@@ -61,7 +62,7 @@ def get_presentations_dir() -> Path:
 
 
 def presentation_exists(slug: str) -> bool:
-    return (get_presentations_dir() / slug).exists()
+    return _slug_taken(get_presentations_dir(), slug)
 
 
 def get_posters_dir() -> Path:
@@ -69,7 +70,12 @@ def get_posters_dir() -> Path:
 
 
 def poster_exists(slug: str) -> bool:
-    return (get_posters_dir() / slug).exists()
+    return _slug_taken(get_posters_dir(), slug)
+
+
+def _slug_taken(base: Path, slug: str) -> bool:
+    """True if `slug` names an entry in any folder, or a folder itself."""
+    return (base / slug).exists() or any(e.name == slug for e in library.entry_dirs(base))
 
 
 def scaffold_presentation(config: PresentationConfig) -> Path:
@@ -108,16 +114,14 @@ def _copy_partials(config: PresentationConfig, target_dir: Path) -> None:
 
 def list_presentations() -> list[dict[str, str]]:
     pres_dir = get_presentations_dir()
-    if not pres_dir.exists():
-        return []
     return [
         {
             "slug": child.name,
+            "folder": library.folder_of(pres_dir, child),
             "title": _extract_title(child / "index.qmd"),
             "path": str(child),
         }
-        for child in sorted(pres_dir.iterdir())
-        if (child / "index.qmd").exists()
+        for child in library.entry_dirs(pres_dir)
     ]
 
 

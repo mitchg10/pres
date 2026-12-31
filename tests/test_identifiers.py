@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from presentation_maker.deck.identifiers import disambiguate, heading_to_id
+from presentation_maker.library import entry_dirs
 
 # Headings where the old naive rule (`[^a-z0-9]+` -> `-`) disagreed with pandoc.
 # 20 cases across 6 decks, every one a `pres shot --slide <id>` that used to fail.
@@ -111,7 +112,11 @@ def test_disambiguate_is_empty_safe():
 # `/presentations/` is gitignored, so these only run on a machine that has decks.
 
 _ROOT = Path(__file__).resolve().parents[1]
-_RENDERED = sorted((_ROOT / "presentations").glob("*/index.html"))
+_RENDERED = [
+    deck / "index.html"
+    for deck in entry_dirs(_ROOT / "presentations")
+    if (deck / "index.html").exists()
+]
 _HEADING_RE = re.compile(r"^##\s+(?!#)(.*)$", re.MULTILINE)
 _HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 

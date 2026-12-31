@@ -3,7 +3,7 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-from presentation_maker import generator
+from presentation_maker import generator, library
 from presentation_maker.poster_models import PosterConfig
 from presentation_maker.poster_templates import (
     render_poster_index_qmd,
@@ -28,16 +28,14 @@ def scaffold_poster(config: PosterConfig) -> Path:
 
 def list_posters() -> list[dict[str, str]]:
     posters_dir = generator.get_posters_dir()
-    if not posters_dir.exists():
-        return []
     return [
         {
             "slug": child.name,
+            "folder": library.folder_of(posters_dir, child),
             "title": _extract_title(child / "index.qmd"),
             "path": str(child),
         }
-        for child in sorted(posters_dir.iterdir())
-        if (child / "index.qmd").exists()
+        for child in library.entry_dirs(posters_dir)
     ]
 
 
