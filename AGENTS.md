@@ -220,5 +220,5 @@ skips when `presentations/` is absent, since that directory is gitignored. If yo
 
 Reusable themed entities live in `gsap-kit/` and are used with `<div class="gk" data-gk="flow" ...>` markup only.
 See `.agents/skills/gsap-kit/SKILL.md` (use and extend) and `.agents/skills/animation-preview/SKILL.md`
-(capture frames and view them as a filmstrip). Agents are expected to add entities,
-options, scripts, and new skills when they hit recurring friction (see "Grow the toolbox" in the gsap-kit skill). Gallery: `uv run pres shot gsap-gallery --contact-sheet`.
+(capture frames and view them as a filmstrip). When you hit recurring friction, add a deck-local entity, script,
+or skill (see "Grow the toolbox" in the gsap-kit skill); change the shared `gsap-kit/` only when the user asks. Gallery: `uv run pres shot gsap-gallery --contact-sheet`.

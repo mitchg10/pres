@@ -15,7 +15,7 @@ Source: `gsap-kit/` (repo root). Catalog of entities and options: `entities.md` 
 
 Put it in a slide (`##` section or a partial). Common options on any entity: `data-trigger="fragment"` (wrap in `.fragment`, plays on reveal), `data-delay`, `data-speed`, `data-loop="true"`. Colors are brand names (`maroon, orange, teal, purple, pink, yellow, turquoise, stone, grey, ink`), never hex.
 
-A deck must include the kit. In its `_quarto.yml`: add `../../gsap-kit/kit.scss` to `theme`, and list `../../gsap-kit/kit-core.html` plus each `../../gsap-kit/entities/<name>.html` under `include-after-body`. proposal-defense and gsap-gallery already do.
+A deck must include the kit. In its `_quarto.yml`: add `<root>/gsap-kit/kit.scss` to `theme`, and list `<root>/gsap-kit/kit-core.html` plus each `<root>/gsap-kit/entities/<name>.html` it uses under `include-after-body`. `<root>` is `../../..` for a deck in a folder (`presentations/<folder>/<slug>/`, e.g. proposal-defense) and `../..` for one at the top level (e.g. gsap-gallery).
 
 ## See it (always do this)
 
@@ -36,13 +36,13 @@ Visual catalog of every entity: `uv run pres shot gsap-gallery --contact-sheet`.
 Console: `gk.seek(t)`, `gk.replay()`, `gk.live()`, `gk.names()`. `?gk=end` in a preview URL shows final states. Core logs unknown entity names.
 Plain `pres shot` captures mid-animation; use `--frames` to see progress.
 
-## Grow the toolbox (expected, not optional)
+## Grow the toolbox
 
 Treat the kit and its skills as a living toolbox. While working on animations, if you notice friction that will recur, fix it at the source instead of working around it:
 
-- **Same markup or workaround twice** → make it an entity option, or a new entity (recipe above).
+- **Same markup or workaround twice** → make it a deck-local entity: `entities/<name>.html` in the deck folder, same `gk.register` API, listed in the deck's `_quarto.yml` after `kit-core.html`. Add or change entities in the shared `gsap-kit/` (recipe above) only when the user asks for something reusable.
 - **A multi-step workflow you repeated** (e.g. converting a figure to dots, building a storyboard of states, auditing all animated slides) → write a new skill in `.agents/skills/<name>/SKILL.md` (frontmatter `name` + trigger-style `description`; add `scripts/` for anything deterministic) and symlink it: `ln -s ../../.agents/skills/<name> .claude/skills/<name>`.
 - **A skill instruction that was wrong, missing, or misleading** → edit it in the same change.
 - **A recurring authoring chore** (e.g. generating `states` strings, listing animated slides, checking `data-gk` names) → a small script under the relevant skill's `scripts/`.
 
-Keep each new skill narrow (one job), reference `gsap-kit` and `animation-preview` rather than duplicating them, add a row to `entities.md` for every new entity, and mention new skills to the user in your summary so they can veto or rename them.
+Keep each new skill narrow (one job), reference `gsap-kit` and `animation-preview` rather than duplicating them, add a row to `entities.md` for every new kit entity, and mention new skills to the user in your summary so they can veto or rename them.
