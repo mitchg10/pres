@@ -15,9 +15,14 @@ import pytest
 
 from presentation_maker.deck.bridge import to_slide_refs
 from presentation_maker.deck.parser import parse_deck
+from presentation_maker.library import entry_dirs
 
 _ROOT = Path(__file__).resolve().parents[1]
-_RENDERED = sorted((_ROOT / "presentations").glob("*/index.html"))
+_RENDERED = [
+    deck / "index.html"
+    for deck in entry_dirs(_ROOT / "presentations")
+    if (deck / "index.html").exists()
+]
 _SECTION_ID_RE = re.compile(r'<section[^>]*\bid="([^"]*)"')
 _TITLE_SLIDE_ID = "title-slide"
 

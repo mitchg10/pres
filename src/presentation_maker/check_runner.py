@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
+from presentation_maker import library
 from presentation_maker.check_models import CheckReport, DeckReport
 from presentation_maker.deck.checks import Diagnostic, Severity, run_checks
 from presentation_maker.deck.parser import parse_deck
@@ -28,17 +29,17 @@ def find_decks(presentations_dir: Path, names: Sequence[str] = ()) -> tuple[Path
         raise DeckNotFoundError(f"No presentations directory at {presentations_dir}.")
 
     if not names:
-        found = tuple(sorted(presentations_dir.glob(f"*/{SOURCE_NAME}")))
+        found = tuple(d / SOURCE_NAME for d in library.entry_dirs(presentations_dir))
         if not found:
             raise DeckNotFoundError(f"No presentations found in {presentations_dir}.")
         return found
 
     sources: list[Path] = []
     for name in names:
-        source = presentations_dir / name / SOURCE_NAME
-        if not source.is_file():
-            raise DeckNotFoundError(f"No presentation named '{name}'.")
-        sources.append(source)
+        try:
+            sources.append(library.resolve(presentations_dir, name) / SOURCE_NAME)
+        except library.EntryNotFoundError:
+            raise DeckNotFoundError(f"No presentation named '{name}'.") from None
     return tuple(sources)
 
 

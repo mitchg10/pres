@@ -34,6 +34,7 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 
 try:
     from presentation_maker.deck.parser import parse_deck  # noqa: E402
+    from presentation_maker.library import entry_dirs  # noqa: E402
 except ImportError as error:  # pragma: no cover - a setup problem, not a code path
     sys.exit(
         f"Could not import the deck parser ({error}).\n"
@@ -113,6 +114,7 @@ def index_entry(entry_dir: Path, kind: str, shared: set[str]) -> dict:
 
     return {
         "slug": entry_dir.name,
+        "path": entry_dir.relative_to(REPO_ROOT).as_posix(),
         "kind": kind,
         "title": str(model.frontmatter.get("title", "?")),
         "slides": len(model.slides),
@@ -203,8 +205,7 @@ def main() -> int:
     for base, kind in ((root / "presentations", "deck"), (root / "posters", "poster")):
         if base.is_dir():
             entries += [index_entry(d, kind, shared)
-                        for d in sorted(base.iterdir())
-                        if (d / "index.qmd").is_file()]
+                        for d in entry_dirs(base)]
     entries.sort(key=lambda e: (e["kind"], e["slug"]))
 
     if args.deck:
@@ -216,14 +217,14 @@ def main() -> int:
         if args.json:
             print(json.dumps(match[0], indent=2))
         else:
-            print_detail(match[0], root / ("presentations" if match[0]["kind"] == "deck" else "posters") / args.deck)
+            print_detail(match[0], root / match[0]["path"])
         return 0
 
     if args.pattern:
         rx = re.compile(args.pattern)
         kept = []
         for e in entries:
-            d = root / ("presentations" if e["kind"] == "deck" else "posters") / e["slug"]
+            d = root / e["path"]
             hits = {}
             for f in source_files(d):
                 n = len(rx.findall(read(f)))

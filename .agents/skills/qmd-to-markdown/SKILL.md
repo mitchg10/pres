@@ -15,7 +15,7 @@ readable `.md` next to its source.
 uv run python .agents/skills/qmd-to-markdown/scripts/qmd_to_md.py <slug | deck-dir | path/to/file.qmd>
 ```
 
-Output: `presentations/<slug>/<slug>.md` (not `index.md`, so it never collides with
+Output: `<slug>.md` in the deck's own folder (not `index.md`, so it never collides with
 `index.html`). The script prints the path and line count. An unknown slug lists the valid ones.
 
 ## What it does, and why

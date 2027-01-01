@@ -3,7 +3,7 @@
 
 Usage: qmd_to_md.py <slug | deck dir | path/to/file.qmd>
 
-Writes presentations/<slug>/<slug>.md. The source .qmd is never modified: speaker
+Writes <slug>.md in the deck's own folder. The source .qmd is never modified: speaker
 notes are rewritten into blockquotes on a temporary copy (Quarto's gfm writer drops
 `::: notes` divs), and that copy is rendered and deleted.
 """
@@ -12,6 +12,8 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+from presentation_maker import library
 
 REPO = Path(__file__).resolve().parents[4]
 PRESENTATIONS = REPO / "presentations"
@@ -23,10 +25,16 @@ def resolve(target: str) -> tuple[Path, Path]:
     path = Path(target).expanduser()
     if path.suffix == ".qmd" and path.is_file():
         return path.resolve().parent, path.resolve()
-    for candidate in (path, PRESENTATIONS / target):
-        if candidate.is_dir() and (candidate / "index.qmd").is_file():
-            return candidate.resolve(), (candidate / "index.qmd").resolve()
-    slugs = sorted(p.name for p in PRESENTATIONS.iterdir() if (p / "index.qmd").is_file())
+    if (path / "index.qmd").is_file():
+        return path.resolve(), (path / "index.qmd").resolve()
+    try:
+        deck = library.resolve(PRESENTATIONS, target)
+        return deck, deck / "index.qmd"
+    except library.EntryNotFoundError:
+        pass
+    except library.LibraryError as error:
+        sys.exit(f"error: {error}")
+    slugs = sorted(deck.name for deck in library.entry_dirs(PRESENTATIONS))
     sys.exit(f"error: no deck found for '{target}'. Known decks: {', '.join(slugs)}")
 
 

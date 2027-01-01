@@ -38,7 +38,8 @@ Output lands in `build/shots/<slug>/` (gitignored) unless you pass `--out`.
 
 | Command | What it does |
 |---|---|
-| `uv run pres list` | Slugs of every presentation |
+| `uv run pres list` | Folder, slug, and path of every presentation |
+| `uv run pres move <slug> <folder>` | File a deck or poster in a folder (`.` = top level) |
 | `uv run pres check` | Static checks over every deck's source |
 | `uv run pres check <slug>` | Check one deck |
 | `uv run pres check <slug> --json` | Slide list plus diagnostics, machine-readable |
@@ -89,6 +90,11 @@ capture separate; `--no-render` to skip the rebuild; `--json` for machine-readab
 
 ## How the decks are built
 
+- **Decks may sit in one folder level**: `presentations/<slug>/` or
+  `presentations/<folder>/<slug>/`. In this file, `presentations/<slug>` means either; find the real
+  path with `pres list`. Commands take the bare slug. Move decks only with `pres move`, which
+  rewrites their `../../styles/...` paths. In Python, use `presentation_maker.library`
+  (`entry_dirs`, `resolve`) instead of globbing `presentations/*/`.
 - **Slides are `##` headings** in `presentations/<slug>/index.qmd`. Each becomes one slide.
 - **Slide ids** are slugs of those headings (`## The Failure Categories` →
   `the-failure-categories`). Prefer ids over indices in `--slide`: they survive slide reordering.
@@ -181,6 +187,9 @@ in `pres export`; use a join-URL + QR slide as the fallback.
   `self-contained: false` and refuses to render at all while it is on, so the export writes a
   temporary `_quarto-pres-embed.yml` profile that disables it. A `-M chalkboard:false` override
   does *not* work — the deck's own `format.revealjs` block wins over top-level metadata.
+- **`pres preview` with no name opens an interactive picker.** Without a terminal it lists the
+  available names and exits 1. `--recent` reopens the last deck or poster previewed on this
+  machine (`.pres-recent.json`, gitignored), so in scripts always pass an explicit slug.
 - **`pres preview` never exits.** It is a live server for a person. Use `pres shot` instead; if a
   preview is already running, `--url http://localhost:4200/...` will capture from it.
 - **A plain `--slide` capture shows the slide with every fragment revealed**, so you see all of
@@ -211,5 +220,5 @@ skips when `presentations/` is absent, since that directory is gitignored. If yo
 
 Reusable themed entities live in `gsap-kit/` and are used with `<div class="gk" data-gk="flow" ...>` markup only.
 See `.agents/skills/gsap-kit/SKILL.md` (use and extend) and `.agents/skills/animation-preview/SKILL.md`
-(capture frames and view them as a filmstrip). Agents are expected to add entities,
-options, scripts, and new skills when they hit recurring friction (see "Grow the toolbox" in the gsap-kit skill). Gallery: `uv run pres shot gsap-gallery --contact-sheet`.
+(capture frames and view them as a filmstrip). When you hit recurring friction, add a deck-local entity, script,
+or skill (see "Grow the toolbox" in the gsap-kit skill); change the shared `gsap-kit/` only when the user asks. Gallery: `uv run pres shot gsap-gallery --contact-sheet`.

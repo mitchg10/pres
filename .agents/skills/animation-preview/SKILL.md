@@ -14,4 +14,4 @@ description: View and iterate on GSAP/CSS animations in a deck by capturing time
 
 Tips: total capture time is about `frames x interval`, so cover the whole timeline (a loop-less flow of 4 nodes needs ~4 s). Overflow flags during animation can be transient scale/ripple effects; judge by the last frame. Fragment-triggered entities: use `--fragments` instead of `--frames`. Whole-deck scan: `--contact-sheet`.
 
-Click-staged entities (`gk.steps`, empty `.<x>-step` fragments): `--fragments` waits only 250 ms per click and captures them mid-tween. Use `uv run python .agents/skills/animation-preview/scripts/stepshot.py presentations/<slug>/index.html <out> 3000 <index>...` instead; it clicks through and waits 3 s per step (render first with `pres shot`).
+Click-staged entities (`gk.steps`, empty `.<x>-step` fragments): `--fragments` waits only 250 ms per click and captures them mid-tween. Use `uv run python .agents/skills/animation-preview/scripts/stepshot.py <deck-path>/index.html <out> 3000 <index>...` instead, with `<deck-path>` from `uv run pres list`; it clicks through and waits 3 s per step (render first with `pres shot`).

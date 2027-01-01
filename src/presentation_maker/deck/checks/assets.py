@@ -102,4 +102,4 @@ def _relocation_hint(target: Path | None, deck_dir: Path) -> str:
             return ""
     if not matches:
         return ""
-    return f"Did you mean {matches[0].relative_to(deck_dir)}?"
+    return f"Did you mean {matches[0].relative_to(deck_dir).as_posix()}?"

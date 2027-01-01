@@ -73,3 +73,5 @@ __MACOSX/
 
 # Serena
 .serena/
+# pres preview history (per machine)
+/.pres-recent.json

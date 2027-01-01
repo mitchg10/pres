@@ -24,6 +24,29 @@ uv sync
 
 That's it. `uv sync` installs all dependencies automatically.
 
+### Tab-complete (recommended)
+
+Install `pres` as a command, then turn on completion for your shell:
+
+```bash
+uv tool install --editable .
+pres --install-completion
+```
+
+Open a new terminal, `cd` into this project, and try `pres preview ` followed by <kbd>Tab</kbd>.
+Completion works for `pres ...`, not for `uv run pres ...`.
+
+| Shell | Tab-complete |
+|---|---|
+| macOS zsh or bash, Windows Git Bash | Yes |
+| Windows PowerShell 5 and 7 | Yes. Run `pres --install-completion` once in each |
+| Windows Command Prompt (`cmd.exe`) | No. Run `pres preview` and choose from the list |
+
+- **`pres` not found?** Run `uv tool update-shell`, then open a new terminal.
+- **Installed `pres` before?** Add `--force` to the install command to replace the old copy.
+- **PowerShell:** `--install-completion` also sets your user execution policy to `Unrestricted`.
+  To avoid that, run `pres --show-completion` and paste the output into the file at `$PROFILE`.
+
 ---
 
 ## Commands
@@ -34,7 +57,10 @@ Run any command with `uv run pres <command>`.
 |---|---|
 | `uv run pres new` | Interactive wizard — creates a new presentation |
 | `uv run pres list` | Shows all presentations you've created |
+| `uv run pres preview` | Lets you choose a presentation or poster, most recent first |
 | `uv run pres preview <slug>` | Opens a live preview in your browser |
+| `uv run pres preview --recent` | Reopens the last one you previewed |
+| `uv run pres move <slug> <folder>` | Files a deck in a folder (`.` for the top level) |
 | `uv run pres preview <slug> --network` | Same, but also viewable on your phone (see below) |
 | `uv run pres open <slug>` | Opens the presentation folder in Finder (macOS) |
 | `uv run pres pdf <slug>` | Prints the presentation as a PDF |
@@ -62,6 +88,7 @@ When you run `uv run pres new`, the wizard walks you through these prompts in or
 | **Content slide types** | Multi-select. Options: Bullet List, Text with Image, Section Divider, Three Cards, Text with Question. |
 | **Slide count** | For each slide type you selected, how many placeholder slides to generate (1–20). |
 | **Floating section header** | Yes/No. Whether to show a navigation header that highlights the current section. Defaults to No. |
+| **Folder** | Optional folder to file it under (e.g. `conferences`). Leave blank for none. |
 
 ---
 
@@ -72,6 +99,17 @@ When you run `uv run pres new`, the wizard walks you through these prompts in or
 3. **Preview** — run `uv run pres preview <slug>` to see it live in your browser
 
 Your presentations are saved in the `presentations/` folder.
+
+### Organizing into folders
+
+```bash
+uv run pres move my-talk conferences   # presentations/conferences/my-talk
+uv run pres move my-talk .             # back to the top level
+```
+
+Use `pres move` rather than dragging folders: decks link to shared styles by relative path, and
+`move` updates those links. Folders are one level deep, and every command still takes just
+`my-talk`, wherever it is filed.
 
 ### Previewing on your phone
 
